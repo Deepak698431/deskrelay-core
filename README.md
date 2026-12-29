@@ -55,14 +55,14 @@ cd deskrelay-core
 
 ```powershell
 windres resources.rc -O coff -o resources.o
-g++ server.cpp qrcodegen.cpp resources.o -o DeskRelay-Core.exe -std=c++17 -DDESKRELAY_CORE_ONLY -O2 -s -mwindows -municode -Wall -Wextra -Werror -pthread -lws2_32 -lgdi32 -lole32 -lshell32 -lbcrypt -luuid
+g++ server.cpp qrcodegen.cpp resources.o -o DeskRelay-Core.exe -std=c++17 -DDESKRELAY_CORE_ONLY -O2 -s -mwindows -municode -Wall -Wextra -Werror -pthread -lws2_32 -lgdiplus -ldwmapi -lgdi32 -lole32 -lshell32 -lbcrypt -luuid
 ```
 
 ### Build (MSVC Developer Command Prompt)
 
 ```powershell
 rc /fo resources.res resources.rc
-cl /std:c++17 /W4 /EHsc /O2 /DUNICODE /D_UNICODE /DDESKRELAY_CORE_ONLY server.cpp qrcodegen.cpp resources.res /Fe:DeskRelay-Core.exe /link /SUBSYSTEM:WINDOWS ws2_32.lib gdi32.lib ole32.lib shell32.lib bcrypt.lib uuid.lib
+cl /std:c++17 /W4 /EHsc /O2 /DUNICODE /D_UNICODE /DDESKRELAY_CORE_ONLY server.cpp qrcodegen.cpp resources.res /Fe:DeskRelay-Core.exe /link /SUBSYSTEM:WINDOWS ws2_32.lib gdiplus.lib dwmapi.lib gdi32.lib ole32.lib shell32.lib bcrypt.lib uuid.lib
 ```
 
 ---
@@ -78,11 +78,11 @@ Run locally while `DeskRelay-Core.exe` is active:
 <!-- BENCHMARKS_START -->
 | Endpoint | Payload | Min (ms) | p50 (ms) | p95 (ms) | p99 (ms) |
 |---|---|---:|---:|---:|---:|
-| `GET /health` | 13 B | 3.72 | 12.73 | 34.25 | 39.17 |
-| `POST /push` | 1023 B UTF-8 | 12.56 | 13.43 | 51.77 | 54.17 |
-| `GET /pull` | 1023 B UTF-8 | 12.27 | 13.97 | 39.66 | 40.56 |
+| `GET /health` | 13 B | 1.44 | 12.79 | 32.59 | 42.27 |
+| `POST /push` | 1023 B UTF-8 | 12.99 | 14.42 | 47.3 | 64.21 |
+| `GET /pull` | 1023 B UTF-8 | 12.82 | 14.11 | 37.37 | 59.19 |
 
-_Measured over localhost HTTP keep-alive (50 iterations after 5-request warmup). Stripped Core binary: **707.5 KB** (`-DDESKRELAY_CORE_ONLY -O2 -s`)._
+_Measured over localhost HTTP keep-alive (50 iterations after 5-request warmup). Stripped Core binary: **737 KB** (`-DDESKRELAY_CORE_ONLY -O2 -s`)._
 <!-- BENCHMARKS_END -->
 
 ---
