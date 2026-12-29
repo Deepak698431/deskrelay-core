@@ -1,0 +1,5 @@
+#include "resource.h"
+
+IDI_APP_ICON    ICON "assets/app.ico"
+IDI_TRAY_ACTIVE ICON "assets/tray_active.ico"
+IDI_TRAY_PAUSED ICON "assets/tray_paused.ico"

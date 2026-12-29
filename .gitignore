@@ -1,0 +1,19 @@
+# Build artifacts
+*.exe
+*.o
+*.obj
+*.pdb
+*.res
+*.msix
+*.appx
+*.cer
+*.pfx
+
+# Local configs, licenses, logs, and outputs
+config.json
+license.dat
+app.log
+app.log.old
+.env*
+dist/
+build/
