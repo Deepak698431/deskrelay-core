@@ -138,7 +138,8 @@ enum class ButtonStyle {
     Primary,
     Secondary,
     Danger,
-    NavPill
+    NavPill,
+    TextLink
 };
 
 enum class IconType {
@@ -161,6 +162,7 @@ struct UiButton {
     int id = 0;
     Gdiplus::RectF rect{};
     std::wstring label;
+    std::wstring badge;
     ButtonStyle style = ButtonStyle::Secondary;
     IconType icon = IconType::None;
     bool enabled = true;
@@ -400,6 +402,31 @@ inline void DrawCustomButton(Gdiplus::Graphics& g,
         return;
     }
 
+    if (btn.style == ButtonStyle::TextLink) {
+        const Gdiplus::Color fg = !btn.enabled
+            ? TextMuted()
+            : (pressed ? AccentPressed() : (hovered ? AccentHover() : AccentPrimary()));
+        const float icon_sz = 12.0f * scale;
+        const float gap = 5.0f * scale;
+        const float tw = MeasureTextWidth(g, btn.label, font);
+        const bool has_icon = (btn.icon != IconType::None);
+        const float content_w = tw + (has_icon ? (icon_sz + gap) : 0.0f);
+        const float start_x = btn.rect.X + btn.rect.Width - content_w;
+
+        Gdiplus::SolidBrush tb(fg);
+        Gdiplus::StringFormat fmt(Gdiplus::StringFormat::GenericTypographic());
+        fmt.SetAlignment(Gdiplus::StringAlignmentNear);
+        fmt.SetLineAlignment(Gdiplus::StringAlignmentCenter);
+        fmt.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);
+        Gdiplus::RectF tr(start_x, btn.rect.Y, tw + 4.0f * scale, btn.rect.Height);
+        g.DrawString(btn.label.c_str(), static_cast<INT>(btn.label.size()), &font, tr, &fmt, &tb);
+        if (has_icon) {
+            Gdiplus::RectF ibox(start_x + tw + gap, btn.rect.Y + (btn.rect.Height - icon_sz) * 0.5f, icon_sz, icon_sz);
+            DrawVectorIcon(g, btn.icon, ibox, fg, 1.4f * scale);
+        }
+        return;
+    }
+
     if (btn.style == ButtonStyle::NavPill) {
         const float r = 8.0f * scale;
         if (btn.active) {
@@ -421,24 +448,38 @@ inline void DrawCustomButton(Gdiplus::Graphics& g,
             : (hovered ? BtnSecText() : TextSecondary());
         const Gdiplus::Color ic = btn.active ? AccentPrimary() : fg;
 
-        const float icon_sz = 16.0f * scale;
-        float text_x = btn.rect.X + 16.0f * scale;
+        const float icon_sz = 15.0f * scale;
+        float text_x = btn.rect.X + 14.0f * scale;
         if (btn.icon != IconType::None) {
             const Gdiplus::RectF ibox(
-                btn.rect.X + 15.0f * scale,
+                btn.rect.X + 13.0f * scale,
                 btn.rect.Y + (btn.rect.Height - icon_sz) * 0.5f,
                 icon_sz,
                 icon_sz);
-            DrawVectorIcon(g, btn.icon, ibox, ic, 1.5f * scale);
-            text_x = ibox.X + icon_sz + 10.0f * scale;
+            DrawVectorIcon(g, btn.icon, ibox, ic, 1.45f * scale);
+            text_x = ibox.X + icon_sz + 9.0f * scale;
+        }
+        float right_pad = 8.0f * scale;
+        if (!btn.badge.empty()) {
+            Gdiplus::FontFamily bff(L"Segoe UI");
+            Gdiplus::Font bfont(&bff, 8.5f * scale, Gdiplus::FontStyleBold, Gdiplus::UnitPixel);
+            const float bw = MeasureTextWidth(g, btn.badge, bfont) + 10.0f * scale;
+            const float bh = 16.0f * scale;
+            const float bx = btn.rect.X + btn.rect.Width - bw - 7.0f * scale;
+            const float by = btn.rect.Y + (btn.rect.Height - bh) * 0.5f;
+            DrawPillBadge(
+                g, bx, by, bh, btn.badge, bfont,
+                Gdiplus::Color(42, 0x06, 0xB6, 0xD4), Gdiplus::Color(115, 0x06, 0xB6, 0xD4),
+                AccentHover(), 5.0f * scale);
+            right_pad = bw + 12.0f * scale;
         }
         Gdiplus::RectF tr(
             text_x,
             btn.rect.Y,
-            (btn.rect.X + btn.rect.Width) - text_x - 8.0f * scale,
+            (btn.rect.X + btn.rect.Width) - text_x - right_pad,
             btn.rect.Height);
         Gdiplus::SolidBrush tb(fg);
-        Gdiplus::StringFormat fmt;
+        Gdiplus::StringFormat fmt(Gdiplus::StringFormat::GenericTypographic());
         fmt.SetAlignment(Gdiplus::StringAlignmentNear);
         fmt.SetLineAlignment(Gdiplus::StringAlignmentCenter);
         fmt.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);

@@ -99,6 +99,11 @@ constexpr int IDC_BTN_COPY_DIAG = 2306;
 constexpr int IDC_BTN_DEACTIVATE_LICENSE = 2309;
 constexpr int IDC_BTN_GET_PRO = 2310;
 constexpr int IDC_BTN_TOGGLE_PAUSE = 2311;
+constexpr int IDC_BTN_NEXT_EXT = 2312;
+constexpr int IDC_BTN_DL_EXT = 2313;
+constexpr int IDC_BTN_COPY_BRAVE_URL = 2314;
+constexpr int IDC_BTN_OPEN_EXT_GUIDE = 2315;
+constexpr int IDC_BTN_EXT_ACTIVATE_PRO = 2316;
 
 constexpr UINT_PTR kToastTimerId = 3002;
 
@@ -1346,9 +1351,9 @@ void ShowToast(AppState& state, const std::wstring& message, int tone = 0);
 // ==============================================================================
 // MODERN DARK FLUENT DASHBOARD (DOUBLE-BUFFERED GDI+ + WINDOWS 11 DWM)
 // ==============================================================================
-constexpr float kLogicalWinW = 840.0f;
-constexpr float kLogicalWinH = 540.0f;
-constexpr float kSidebarW = 220.0f;
+constexpr float kLogicalWinW = 880.0f;
+constexpr float kLogicalWinH = 580.0f;
+constexpr float kSidebarW = 230.0f;
 
 // Toast tones: 0 = emerald/ok, 1 = cyan/info, 2 = amber/warn, 3 = rose/error
 void ShowToast(AppState& state, const std::wstring& message, int tone) {
@@ -1404,11 +1409,13 @@ void BuildDashboardLayout(AppState& state, float s) {
     state.ui_buttons.clear();
     auto push_btn = [&](int id, float x, float y, float w, float h,
                         const wchar_t* label, ButtonStyle style, IconType icon,
-                        bool enabled = true, bool active = false) {
+                        bool enabled = true, bool active = false,
+                        const wchar_t* badge = L"") {
         UiButton b;
         b.id = id;
         b.rect = Gdiplus::RectF(x * s, y * s, w * s, h * s);
         b.label = label;
+        b.badge = badge ? badge : L"";
         b.style = style;
         b.icon = icon;
         b.enabled = enabled;
@@ -1417,15 +1424,21 @@ void BuildDashboardLayout(AppState& state, float s) {
         state.ui_buttons.push_back(std::move(b));
     };
 
-    // Sidebar Navigation Pills
-    push_btn(IDC_TAB_PAIR, 12, 112, 196, 38, L"Pair & Status",
+    // Sidebar Navigation Pills (numbered linear onboarding flow in Pro/Test/Release)
+    push_btn(IDC_TAB_PAIR, 12, 112, 206, 38, L"Pair with PC",
              ButtonStyle::NavPill, IconType::Qr, true, state.active_view == VIEW_PAIR);
-    push_btn(IDC_TAB_SUPPORT, 12, 156, 196, 38, L"Support & Privacy",
+    push_btn(IDC_TAB_SUPPORT, 12, 156, 206, 38, L"Support & Privacy",
              ButtonStyle::NavPill, IconType::Shield, true, state.active_view == VIEW_SUPPORT);
+
+    // Compact sidebar utility buttons (above Server Control card)
+    push_btn(IDC_BTN_COPY_DIAG, 14, 408, 97, 30, L"Copy Logs",
+             ButtonStyle::Secondary, IconType::None);
+    push_btn(IDC_BTN_OPEN_CONFIG, 119, 408, 97, 30, L"Open Folder",
+             ButtonStyle::Secondary, IconType::None);
 
     // Sidebar bottom Server Control toggle button
     const bool is_paused = state.paused.load();
-    push_btn(IDC_BTN_TOGGLE_PAUSE, 26, 476, 168, 34,
+    push_btn(IDC_BTN_TOGGLE_PAUSE, 26, 512, 178, 34,
              is_paused ? L"Resume Sync" : L"Pause Sync",
              ButtonStyle::Secondary,
              is_paused ? IconType::Play : IconType::Pause,
@@ -1433,16 +1446,13 @@ void BuildDashboardLayout(AppState& state, float s) {
 
     // Active View action buttons
     if (state.active_view == VIEW_PAIR) {
-        push_btn(IDC_BTN_COPY_PAIRING, 492, 354, 162, 40, L"Copy Pairing JSON",
+        push_btn(IDC_BTN_COPY_PAIRING, 502, 356, 178, 42, L"Copy Pairing String",
                  ButtonStyle::Primary, IconType::Copy);
-        push_btn(IDC_BTN_REGEN_TOKEN, 664, 354, 152, 40, L"Regenerate Token",
+        push_btn(IDC_BTN_REGEN_TOKEN, 690, 356, 166, 42, L"New Security Key",
                  ButtonStyle::Secondary, IconType::Refresh);
     }
     else if (state.active_view == VIEW_SUPPORT) {
-        push_btn(IDC_BTN_COPY_DIAG, 264, 224, 174, 36, L"Copy Diagnostics",
-                 ButtonStyle::Secondary, IconType::Copy);
-        push_btn(IDC_BTN_OPEN_CONFIG, 450, 224, 174, 36, L"Open Config Folder",
-                 ButtonStyle::Secondary, IconType::Folder);
+        // Core keeps Copy Logs & Open Folder in the sidebar footer cleanly
     }
 }
 
@@ -1541,20 +1551,20 @@ void DrawDashboard(AppState& state, HDC hdc, int client_w, int client_h) {
     if (state.icon_app_big) {
         DrawIconEx(
             hdc,
+            static_cast<int>(18.0f * s),
             static_cast<int>(20.0f * s),
-            static_cast<int>(22.0f * s),
             state.icon_app_big,
             static_cast<int>(32.0f * s),
             static_cast<int>(32.0f * s),
             0, nullptr, DI_NORMAL);
     }
-    g.DrawString(L"DeskRelay", -1, &f_brand, Gdiplus::PointF(62.0f * s, 19.0f * s), &br_primary);
+    g.DrawString(L"DeskRelay", -1, &f_brand, Gdiplus::PointF(60.0f * s, 17.0f * s), &br_primary);
     const std::wstring ver_line = L"v" + Utf8ToWide(brand::APP_VERSION) + L" \u2022 Local Wi-Fi";
-    g.DrawString(ver_line.c_str(), -1, &f_small, Gdiplus::PointF(62.0f * s, 41.0f * s), &br_muted);
+    g.DrawString(ver_line.c_str(), -1, &f_small, Gdiplus::PointF(60.0f * s, 39.0f * s), &br_muted);
 
     // Tier pill badge in sidebar
     deskrelay_ui::DrawPillBadge(
-        g, 20.0f * s, 68.0f * s, 21.0f * s, L"CORE", f_badge,
+        g, 18.0f * s, 66.0f * s, 21.0f * s, L"CORE", f_badge,
         Gdiplus::Color(38, 0x06, 0xB6, 0xD4), Gdiplus::Color(110, 0x06, 0xB6, 0xD4),
         Gdiplus::Color(255, 0x22, 0xD3, 0xEE), 10.0f * s);
 
@@ -1562,38 +1572,40 @@ void DrawDashboard(AppState& state, HDC hdc, int client_w, int client_h) {
     const bool is_paused = state.paused.load();
     const bool is_bind_err = state.bind_failed.load();
     deskrelay_ui::DrawCard(
-        g, Gdiplus::RectF(14.0f * s, 418.0f * s, 192.0f * s, 108.0f * s),
+        g, Gdiplus::RectF(14.0f * s, 450.0f * s, 202.0f * s, 112.0f * s),
         12.0f * s, deskrelay_ui::BgCard(), deskrelay_ui::BorderSubtle(), 1.0f);
 
     Gdiplus::Color dot_col = is_bind_err
         ? deskrelay_ui::StatusRose()
         : (is_paused ? deskrelay_ui::StatusAmber() : deskrelay_ui::StatusEmerald());
     Gdiplus::SolidBrush dot_br(dot_col);
-    g.FillEllipse(&dot_br, 27.0f * s, 437.0f * s, 8.0f * s, 8.0f * s);
+    g.FillEllipse(&dot_br, 28.0f * s, 470.0f * s, 8.0f * s, 8.0f * s);
 
     const wchar_t* srv_label = is_bind_err
         ? L"Bind Failed"
         : (is_paused ? L"Sync Paused" : L"Server Running");
-    g.DrawString(srv_label, -1, &f_body_b, Gdiplus::PointF(42.0f * s, 431.0f * s), &br_primary);
+    g.DrawString(srv_label, -1, &f_body_b, Gdiplus::PointF(43.0f * s, 463.0f * s), &br_primary);
     const std::wstring port_line = L":" + std::to_wstring(state.config.port);
-    g.DrawString(port_line.c_str(), -1, &f_mono_sm, Gdiplus::PointF(42.0f * s, 451.0f * s), &br_muted);
+    g.DrawString(port_line.c_str(), -1, &f_mono_sm, Gdiplus::PointF(43.0f * s, 483.0f * s), &br_muted);
 
     // 4. Right Main Content Header
-    const wchar_t* view_title = L"Pair & Status";
-    const wchar_t* view_sub = L"Scan the QR code once from your iPhone and monitor live LAN sync.";
+    const wchar_t* view_title = L"Step 2: Pair iPhone & Live Status";
+    const wchar_t* view_sub = L"Run the 'Pair PC' Shortcut on your iPhone and scan this QR code once.";
+    view_title = L"Pair with PC";
+    view_sub = L"Scan the QR code once from your iPhone and monitor live LAN text sync.";
     if (state.active_view == VIEW_SUPPORT) {
         view_title = L"Support & Privacy";
         view_sub = L"Zero-cloud LAN UTF-8 clipboard bridge with privacy-safe diagnostics.";
     }
-    g.DrawString(view_title, -1, &f_title, Gdiplus::PointF(244.0f * s, 18.0f * s), &br_primary);
-    g.DrawString(view_sub, -1, &f_small, Gdiplus::PointF(244.0f * s, 47.0f * s), &br_sec);
+    g.DrawString(view_title, -1, &f_title, Gdiplus::PointF(254.0f * s, 18.0f * s), &br_primary);
+    g.DrawString(view_sub, -1, &f_small, Gdiplus::PointF(254.0f * s, 48.0f * s), &br_sec);
 
     // Top-right live LAN chip
     const bool lan_ok = (!is_bind_err && !state.lan_ip_cached.empty());
     const std::wstring lan_text = lan_ok ? Utf8ToWide(state.host_mdns) : L"Offline";
     const float chip_tw = deskrelay_ui::MeasureTextWidth(g, lan_text, f_mono_sm);
     const float chip_w = chip_tw + 38.0f * s;
-    const Gdiplus::RectF chip_rc((816.0f * s) - chip_w, 26.0f * s, chip_w, 26.0f * s);
+    const Gdiplus::RectF chip_rc((856.0f * s) - chip_w, 24.0f * s, chip_w, 26.0f * s);
     deskrelay_ui::DrawCard(
         g, chip_rc, 13.0f * s, deskrelay_ui::BgCard(), deskrelay_ui::BorderSubtle(), 1.0f);
     Gdiplus::Color chip_dot = is_bind_err
@@ -1608,110 +1620,110 @@ void DrawDashboard(AppState& state, HDC hdc, int client_w, int client_h) {
     fmt_vcenter.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);
     g.DrawString(lan_text.c_str(), -1, &f_mono_sm, chip_tr, &fmt_vcenter, &br_primary);
 
-    g.DrawLine(&border_pen, 244.0f * s, 78.0f * s, 816.0f * s, 78.0f * s);
+    g.DrawLine(&border_pen, 254.0f * s, 78.0f * s, 856.0f * s, 78.0f * s);
 
     // 5. Render Active View
     if (state.active_view == VIEW_PAIR) {
         // Left QR Card
         deskrelay_ui::DrawCard(
-            g, Gdiplus::RectF(244.0f * s, 96.0f * s, 232.0f * s, 304.0f * s),
+            g, Gdiplus::RectF(254.0f * s, 96.0f * s, 232.0f * s, 326.0f * s),
             12.0f * s, deskrelay_ui::BgCard(), deskrelay_ui::BorderSubtle(), 1.0f);
-        DrawQrTile(g, Gdiplus::RectF(266.0f * s, 118.0f * s, 188.0f * s, 188.0f * s), state.pair_qr, s);
+        DrawQrTile(g, Gdiplus::RectF(276.0f * s, 118.0f * s, 188.0f * s, 188.0f * s), state.pair_qr, s);
         g.DrawString(
-            L"Run 'Pair PC' Shortcut on iPhone", -1, &f_body_b,
-            Gdiplus::RectF(252.0f * s, 319.0f * s, 216.0f * s, 22.0f * s), &fmt_center, &br_primary);
+            L"Open Shortcuts app", -1, &f_body_b,
+            Gdiplus::RectF(262.0f * s, 319.0f * s, 216.0f * s, 20.0f * s), &fmt_center, &br_primary);
         g.DrawString(
-            L"Same Wi-Fi network required", -1, &f_small,
-            Gdiplus::RectF(252.0f * s, 341.0f * s, 216.0f * s, 18.0f * s), &fmt_center, &br_muted);
+            L"tap 'Pair PC' \u2192 scan this code", -1, &f_small,
+            Gdiplus::RectF(262.0f * s, 340.0f * s, 216.0f * s, 18.0f * s), &fmt_center, &br_sec);
         deskrelay_ui::DrawPillBadge(
-            g, 318.0f * s, 366.0f * s, 20.0f * s, L"PAIRING JSON", f_badge,
+            g, 324.0f * s, 372.0f * s, 20.0f * s, L"PAIRING QR #2", f_badge,
             Gdiplus::Color(255, 0x0B, 0x0F, 0x19), deskrelay_ui::BorderSubtle(),
             deskrelay_ui::TextSecondary(), 9.0f * s);
 
-        // Right Column: Network Endpoint Card
+        // Right Column: Combined Connection & Live Activity Card
         const Gdiplus::Color net_border = is_bind_err
             ? deskrelay_ui::StatusRose()
             : (state.lan_ip_cached.empty() ? deskrelay_ui::StatusAmber() : deskrelay_ui::BorderSubtle());
         deskrelay_ui::DrawCard(
-            g, Gdiplus::RectF(492.0f * s, 96.0f * s, 324.0f * s, 126.0f * s),
+            g, Gdiplus::RectF(502.0f * s, 96.0f * s, 354.0f * s, 244.0f * s),
             12.0f * s, deskrelay_ui::BgCard(), net_border, 1.0f);
-        g.DrawString(L"NETWORK ENDPOINT", -1, &f_label, Gdiplus::PointF(512.0f * s, 112.0f * s), &br_muted);
+        g.DrawString(L"CONNECTION", -1, &f_label, Gdiplus::PointF(522.0f * s, 114.0f * s), &br_muted);
 
         auto draw_kv = [&](float row_y, const wchar_t* k, const std::wstring& v, const Gdiplus::Color& vcol) {
-            g.DrawString(k, -1, &f_small, Gdiplus::PointF(512.0f * s, row_y * s), &br_sec);
+            g.DrawString(k, -1, &f_small, Gdiplus::PointF(522.0f * s, row_y * s), &br_sec);
             Gdiplus::SolidBrush vb(vcol);
             g.DrawString(v.c_str(), -1, &f_mono,
-                         Gdiplus::RectF(568.0f * s, row_y * s, 228.0f * s, 20.0f * s), &fmt_right, &vb);
+                         Gdiplus::RectF(592.0f * s, row_y * s, 244.0f * s, 20.0f * s), &fmt_right, &vb);
         };
-        draw_kv(136.0f, L"Host", Utf8ToWide(state.host_mdns), deskrelay_ui::TextPrimary());
-        draw_kv(160.0f, L"IPv4",
-                state.lan_ip_cached.empty() ? L"Unavailable" : Utf8ToWide(state.lan_ip_cached),
+        draw_kv(138.0f, L"Wi-Fi Host", Utf8ToWide(state.host_mdns), deskrelay_ui::TextPrimary());
+        const std::wstring ip_port = state.lan_ip_cached.empty()
+            ? L"Unavailable"
+            : (Utf8ToWide(state.lan_ip_cached) + L":" + std::to_wstring(state.config.port));
+        draw_kv(164.0f, L"IP & Port", ip_port,
                 state.lan_ip_cached.empty() ? deskrelay_ui::StatusAmber() : deskrelay_ui::AccentHover());
-        draw_kv(184.0f, L"Port", std::to_wstring(state.config.port), deskrelay_ui::TextPrimary());
         if (is_bind_err) {
-            g.DrawString(L"Port already in use — change 'port' in config.json", -1, &f_small,
-                         Gdiplus::PointF(512.0f * s, 203.0f * s), &br_rose);
+            g.DrawString(L"Port already in use \u2014 change 'port' in config.json", -1, &f_small,
+                         Gdiplus::PointF(522.0f * s, 186.0f * s), &br_rose);
         }
 
-        // Right Column: Live Session Activity Card
-        deskrelay_ui::DrawCard(
-            g, Gdiplus::RectF(492.0f * s, 236.0f * s, 324.0f * s, 102.0f * s),
-            12.0f * s, deskrelay_ui::BgCard(), deskrelay_ui::BorderSubtle(), 1.0f);
-        g.DrawString(L"LIVE SESSION ACTIVITY", -1, &f_label, Gdiplus::PointF(512.0f * s, 252.0f * s), &br_muted);
+        g.DrawLine(&border_pen, 522.0f * s, 208.0f * s, 836.0f * s, 208.0f * s);
+        g.DrawString(L"LIVE SESSION ACTIVITY", -1, &f_label, Gdiplus::PointF(522.0f * s, 224.0f * s), &br_muted);
 
         auto draw_stat2 = [&](float cx, uint64_t val, const wchar_t* label, const Gdiplus::Color& col) {
             Gdiplus::SolidBrush vb(col);
             const std::wstring vstr = std::to_wstring(val);
             g.DrawString(vstr.c_str(), -1, &f_stat,
-                         Gdiplus::RectF(cx * s, 274.0f * s, 140.0f * s, 30.0f * s), &fmt_center, &vb);
+                         Gdiplus::RectF(cx * s, 254.0f * s, 150.0f * s, 32.0f * s), &fmt_center, &vb);
             g.DrawString(label, -1, &f_small,
-                         Gdiplus::RectF(cx * s, 306.0f * s, 140.0f * s, 18.0f * s), &fmt_center, &br_sec);
+                         Gdiplus::RectF(cx * s, 290.0f * s, 150.0f * s, 18.0f * s), &fmt_center, &br_sec);
         };
-        draw_stat2(506.0f, state.text_pushes.load(), L"Text Pushes", deskrelay_ui::TextPrimary());
-        draw_stat2(662.0f, state.text_pulls.load(), L"Text Pulls", deskrelay_ui::AccentHover());
+        draw_stat2(520.0f, state.text_pushes.load(), L"Text Pushes", deskrelay_ui::TextPrimary());
+        draw_stat2(686.0f, state.text_pulls.load(), L"Text Pulls", deskrelay_ui::AccentHover());
 
-        // Privacy footnote under action buttons
+        // Privacy footnote beneath right quick actions
         g.DrawString(
-            L"Auth tokens stay strictly on this PC and are never written to app.log.",
-            -1, &f_small, Gdiplus::PointF(244.0f * s, 420.0f * s), &br_muted);
+            L"Auth tokens stay strictly on this PC and are never logged.",
+            -1, &f_small, Gdiplus::PointF(502.0f * s, 408.0f * s), &br_muted);
+
     }
     else if (state.active_view == VIEW_SUPPORT) {
-        const float diag_y = 96.0f;
-        // Diagnostics & Privacy Card
+        // Core-only Support & Privacy Card
         deskrelay_ui::DrawCard(
-            g, Gdiplus::RectF(244.0f * s, diag_y * s, 572.0f * s, 172.0f * s),
+            g, Gdiplus::RectF(254.0f * s, 96.0f * s, 602.0f * s, 172.0f * s),
             12.0f * s, deskrelay_ui::BgCard(), deskrelay_ui::BorderSubtle(), 1.0f);
 
-        const Gdiplus::RectF sp = deskrelay_ui::DrawPillBadge(
-            g, 264.0f * s, (diag_y + 18.0f) * s, 24.0f * s,
+        deskrelay_ui::DrawPillBadge(
+            g, 274.0f * s, 114.0f * s, 24.0f * s,
             L"100% Local LAN \u2022 Zero Cloud Telemetry", f_badge,
             Gdiplus::Color(30, 0x10, 0xB9, 0x81), Gdiplus::Color(110, 0x10, 0xB9, 0x81),
             deskrelay_ui::StatusEmerald(), 11.0f * s);
-        (void)sp;
 
         g.DrawString(L"Log: %LOCALAPPDATA%\\DeskRelay\\app.log (512 KB rolling)", -1, &f_mono_sm,
-                     Gdiplus::PointF(264.0f * s, (diag_y + 54.0f) * s), &br_primary);
+                     Gdiplus::PointF(274.0f * s, 152.0f * s), &br_primary);
         g.DrawString(
-            L"Diagnostics redact hex strings \u2265 32 chars and never contain clipboard text, auth tokens, or license keys.",
+            L"Diagnostics redact hex strings \u2265 32 chars and never contain clipboard text or auth tokens. Use 'Copy Logs' or 'Open Folder' in the sidebar.",
             -1, &f_small,
-            Gdiplus::RectF(264.0f * s, (diag_y + 76.0f) * s, 528.0f * s, 36.0f * s), &fmt_left, &br_muted);
+            Gdiplus::RectF(274.0f * s, 178.0f * s, 560.0f * s, 44.0f * s), &fmt_left, &br_muted);
     }
 
     // 6. Render all retained hit-test buttons
     for (const auto& btn : state.ui_buttons) {
         const bool hov = (btn.id == state.hovered_btn_id);
         const bool prs = (btn.id == state.pressed_btn_id);
-        deskrelay_ui::DrawCustomButton(g, btn, f_body_b, s, hov, prs);
+        const bool compact_btn = (btn.style == deskrelay_ui::ButtonStyle::TextLink ||
+                                  btn.id == IDC_BTN_COPY_DIAG ||
+                                  btn.id == IDC_BTN_OPEN_CONFIG);
+        deskrelay_ui::DrawCustomButton(g, btn, compact_btn ? f_small : f_body_b, s, hov, prs);
     }
 
     // 7. Floating Toast Notification (bottom-right)
     if (state.toast_visible && !state.toast_text.empty()) {
         const float tw = deskrelay_ui::MeasureTextWidth(g, state.toast_text, f_small);
-        const float toast_w = (std::min)(tw + 44.0f * s, 540.0f * s);
-        const float toast_h = 34.0f * s;
+        const float toast_w = (std::min)(tw + 44.0f * s, 580.0f * s);
+        const float toast_h = 32.0f * s;
         const Gdiplus::RectF trc(
-            (816.0f * s) - toast_w,
-            (490.0f * s),
+            (856.0f * s) - toast_w,
+            (532.0f * s),
             toast_w,
             toast_h);
         Gdiplus::Color accent = deskrelay_ui::StatusEmerald();
@@ -1723,7 +1735,7 @@ void DrawDashboard(AppState& state, HDC hdc, int client_w, int client_h) {
             g, trc, 10.0f * s, deskrelay_ui::BgCardHover(),
             Gdiplus::Color(150, accent.GetR(), accent.GetG(), accent.GetB()), 1.0f);
         Gdiplus::SolidBrush tdot(accent);
-        g.FillEllipse(&tdot, trc.X + 12.0f * s, trc.Y + 13.0f * s, 8.0f * s, 8.0f * s);
+        g.FillEllipse(&tdot, trc.X + 12.0f * s, trc.Y + 12.0f * s, 8.0f * s, 8.0f * s);
         Gdiplus::RectF ttext(trc.X + 26.0f * s, trc.Y, toast_w - 36.0f * s, toast_h);
         g.DrawString(state.toast_text.c_str(), -1, &f_small, ttext, &fmt_vcenter, &br_primary);
     }
@@ -1758,14 +1770,23 @@ void HandleDashboardAction(AppState& state, HWND hwnd, int id) {
             ShowToast(state, next_paused ? L"Sync paused" : L"Sync resumed", next_paused ? 2 : 0);
             break;
         }
-        case IDC_BTN_COPY_PAIRING:
+        case IDC_BTN_COPY_PAIRING: {
+            const std::string json = state.BuildCurrentPairingJson();
+            state.pairing_json_cached = json;
+            if (WriteUnicodeTextToClipboard(state.hwnd, json, &state.logger)) {
+                ShowToast(state, L"Pairing string copied!", 0);
+            } else {
+                ShowToast(state, L"Clipboard busy \u2014 try again", 3);
+            }
+            break;
+        }
         case IDC_BTN_COPY_PAIRING_EXT: {
             const std::string json = state.BuildCurrentPairingJson();
             state.pairing_json_cached = json;
             if (WriteUnicodeTextToClipboard(state.hwnd, json, &state.logger)) {
-                ShowToast(state, L"Pairing JSON copied", 0);
+                ShowToast(state, L"Pairing string copied! Paste inside the extension", 0);
             } else {
-                ShowToast(state, L"Clipboard busy — try again", 3);
+                ShowToast(state, L"Clipboard busy \u2014 try again", 3);
             }
             break;
         }
@@ -1773,7 +1794,7 @@ void HandleDashboardAction(AppState& state, HWND hwnd, int id) {
             std::wstring err_msg;
             if (state.RegenerateToken(err_msg)) {
                 RefreshPairingQr(state);
-                ShowToast(state, L"Token regenerated & QR updated", 0);
+                ShowToast(state, L"New security key generated & QR updated", 0);
             } else {
                 MessageBoxW(hwnd, err_msg.c_str(), brand::APP_DISPLAY_NAME, MB_OK | MB_ICONERROR);
             }
@@ -2145,7 +2166,7 @@ LRESULT CALLBACK HiddenWindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
                 L"Failed to bind HTTP server on port " +
                 std::to_wstring(state->config.port) +
                 L". Another application may be using this port.\n\n"
-                L"Use 'Support & Pro' to open the config folder or copy diagnostics.";
+                L"Use 'Copy Logs' or 'Open Folder' in the sidebar for diagnostics.";
             MessageBoxW(state->pairing_hwnd, werr.c_str(), brand::APP_DISPLAY_NAME, MB_OK | MB_ICONERROR);
             return 0;
         }
@@ -2369,9 +2390,8 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int) {
         }
     });
 
-    if (is_first_run) {
-        ShowPairingWindow(state, VIEW_PAIR);
-    }
+    // Always open the dashboard on launch starting at Pair with PC.
+    ShowPairingWindow(state, VIEW_PAIR);
 
     MSG msg{};
     while (GetMessageW(&msg, nullptr, 0, 0) > 0) {

@@ -78,11 +78,11 @@ Run locally while `DeskRelay-Core.exe` is active:
 <!-- BENCHMARKS_START -->
 | Endpoint | Payload | Min (ms) | p50 (ms) | p95 (ms) | p99 (ms) |
 |---|---|---:|---:|---:|---:|
-| `GET /health` | 13 B | 1.44 | 12.79 | 32.59 | 42.27 |
-| `POST /push` | 1023 B UTF-8 | 12.99 | 14.42 | 47.3 | 64.21 |
-| `GET /pull` | 1023 B UTF-8 | 12.82 | 14.11 | 37.37 | 59.19 |
+| `GET /health` | 13 B | 6.66 | 12.62 | 16.16 | 34.38 |
+| `POST /push` | 1023 B UTF-8 | 13.12 | 16.36 | 25.9 | 50.67 |
+| `GET /pull` | 1023 B UTF-8 | 13.17 | 28.7 | 44.3 | 54.71 |
 
-_Measured over localhost HTTP keep-alive (50 iterations after 5-request warmup). Stripped Core binary: **737 KB** (`-DDESKRELAY_CORE_ONLY -O2 -s`)._
+_Measured over localhost HTTP keep-alive (50 iterations after 5-request warmup). Stripped Core binary: **739 KB** (`-DDESKRELAY_CORE_ONLY -O2 -s`)._
 <!-- BENCHMARKS_END -->
 
 ---
